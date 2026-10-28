@@ -9,15 +9,38 @@
 #define SCREEN_HEIGHT 64
 #define OLED_RESET -1
 
-Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 
+struct ElectricityData {
+  float voltage;
+  float current;
+  float power;
+  float energy;
+  float frequency;
+  float pf;
+  bool isValid;
+};
+
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 HardwareSerial pzemSerial(2);
 PZEM004Tv30 pzem(pzemSerial, 16, 17);
 
-void setup() {
+void initOLED();
+ElectricityData readPZEMData();
+void printToSerial(const ElectricityData& data);
+void updateOLEDDisplay(const ElectricityData& data);
 
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+  initOLED();
 }
 
 void loop() {
+  ElectricityData currentData = readPZEMData();
 
+  printToSerial(currentData);
+  updateOLEDDisplay(currentData);
+
+  delay(2000);
 }
