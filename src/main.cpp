@@ -58,4 +58,28 @@ void initOLED() {
   if (!display.begin(SSD1306_SWITCHCAPVCC, OLED_I2C_ADDR)) {
     Serial.println("[ERROR] Alo");
   }
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(0, 0);
+  display.println(F("Sistem Monitoring Listrik"));
+  display.println(F("Listrik ESP32"));
+  display.println(F("Inisialisa...."));
+  display.display();
+  delay(2000);
+}
+
+ElectricityData readPZEMData() {
+  ElectricityData data;
+  data.voltage = pzem.voltage();
+  data.current = pzem.current();
+  data.power = pzem.power();
+  data.energy = pzem.energy();
+  data.frequency = pzem.frequency();
+  data.pf = pzem.pf();
+
+  data.isValid = !isnan(data.voltage);
+
+  return data;
 }
