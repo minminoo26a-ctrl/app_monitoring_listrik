@@ -83,3 +83,37 @@ ElectricityData readPZEMData() {
 
   return data;
 }
+
+void printToSerial(const ElectricityData& data) {
+  Serial.println(F("<== MONITORING LISTRIK ==>"));
+  if (data.isValid) {
+    Serial.printf("Tegangan : %.1f V\n", data.voltage);
+    Serial.printf("Arus     : %.2f A\n", data.current);
+    Serial.printf("Daya     : %.1f W\n", data.power);
+    Serial.printf("Energi   : %.3f kWh\n", data.energy);
+    Serial.printf("Frekuensi: %.1f Hz\n", data.frequency);
+    Serial.printf("PowerFac : %.2f\n", data.pf);
+  }else {
+    Serial.println(F("W[WARING] Gagal membaca dari sensor PZEM-004T"));
+  }
+  Serial.println("-----------------------------\n");
+}
+
+void updateOLEDDisplay(const ElectricityData& data) {
+  display.clearDisplay();
+  display.setCursor(0, 0);
+  display.setTextSize(1);
+  display.println(F("--- MONITORING LISTRIK ---"));
+
+  if (data.isValid) {
+    display.printf("V : %.1f V\n", data.voltage);
+    display.printf("I : %.2f A\n", data.current);
+    display.printf("P : %.1f W\n", data.power);
+    display.printf("E : %.3f kWh\n", data.energy);
+    display.printf("PF: %.2f\n", data.pf);
+  }else {
+    display.println(F("\n[!] Sensor PZEM\n Tidak  Terbaca"));
+  }
+
+  display.display()
+}
