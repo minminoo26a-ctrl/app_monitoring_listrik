@@ -75,6 +75,11 @@ void loop() {
   printToSerial(currentData);
   updateOLEDDisplay(currentData);
 
+  if(currentData.isValid && (millis() - sendDataPrevMillis > intervalSend)){
+    sendDataPrevMillis = millis();
+    sendToFirebase(currentData);
+  }
+  
   delay(2000);
 }
 
@@ -119,6 +124,8 @@ ElectricityData readPZEMData() {
   data.energy = pzem.energy();
   data.frequency = pzem.frequency();
   data.pf = pzem.pf();
+
+  data.isValid = !isnan(data.voltage);
 
   return data;
 }
