@@ -2,8 +2,18 @@
 #include <HardwareSerial.h>
 #include <PZEM004Tv30.h>
 #include <Wire.h>
+#include <WiFi.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+#include <FirebaseESP32.h>
+
+#define WIFI_SSID "Galaxy A06 6964"
+#define WIFI_PASS "22005544"
+
+#define FIREBASE_HOST "monitoring-listrik-5631c-default-rtdb.asia-southeast1.firebasedatabase.app"
+#define FIREBASE_AUTH ""
+
+
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
@@ -32,16 +42,31 @@ Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, OLED_RESET);
 HardwareSerial pzemSerial(2);
 PZEM004Tv30 pzem(pzemSerial, 16, 17);
 
+FirebaseData fbdo;
+FirebaseAuth auth;
+FirebaseConfig config;
+
+unsigned long sendDataPrevMillis = 0;
+const long intervalSend = 3000;
+
 void initOLED();
+void initWiFi();
 ElectricityData readPZEMData();
 void printToSerial(const ElectricityData& data);
 void updateOLEDDisplay(const ElectricityData& data);
+void sendToFirebase(const ElectricityData& data);
 
 
 void setup() {
   Serial.begin(115200);
   delay(1000);
   initOLED();
+  initWiFi();
+
+  config.database_url = FIREBASE_HOST;
+  config.signer.test_mode = true;
+  Firebase.begin(&config, &auth);
+  Firebase.reconnectWiFi(true);
 }
 
 void loop() {
@@ -70,6 +95,22 @@ void initOLED() {
   delay(2000);
 }
 
+void initWiFi() {
+  WiFi.begin(WIFI_SSID, WIFI_PASS);
+  Serial.print("Menghubungkan ke WiFi");
+  int counter = 0;
+  while (WiFi.status() != WL_CONNECTED) {
+    delay(500);
+    Serial.print(".");
+    counter++;
+    if (counter > 40) {
+      Serial.println("\nGagal terhubung ke WiFi. Melanjutkan secara offline.");
+      break;
+    }
+  }
+  Serial.println("\nWifi Connect");
+}
+
 ElectricityData readPZEMData() {
   ElectricityData data;
   data.voltage = pzem.voltage();
@@ -78,8 +119,6 @@ ElectricityData readPZEMData() {
   data.energy = pzem.energy();
   data.frequency = pzem.frequency();
   data.pf = pzem.pf();
-
-  data.isValid = !isnan(data.voltage);
 
   return data;
 }
@@ -103,7 +142,8 @@ void updateOLEDDisplay(const ElectricityData& data) {
   display.clearDisplay();
   display.setCursor(0, 0);
   display.setTextSize(1);
-  display.println(F("--- MONITORING LISTRIK ---"));
+  display.println(F("-MONITORING LISTRIK-"));
+  display.println("");
 
   if (data.isValid) {
     display.printf("V : %.1f V\n", data.voltage);
@@ -115,5 +155,21 @@ void updateOLEDDisplay(const ElectricityData& data) {
     display.println(F("\n[!] Sensor PZEM\n Tidak  Terbaca"));
   }
 
-  display.display()
+  display.display();
+}
+
+void sendToFirebase(const ElectricityData& data) {
+  Firebase.setFloat(fbdo, "/monitoring/voltage", data.voltage);
+  Firebase.setFloat(fbdo, "/monitoring/current", data.current);
+  Firebase.setFloat(fbdo, "/monitoring/power", data.power);
+  Firebase.setFloat(fbdo, "/monitoring/energy", data.energy);
+  Firebase.setFloat(fbdo, "/monitoring/frequency", data.frequency);
+  Firebase.setFloat(fbdo, "/monitoring/pf", data.pf);
+  
+  if (fbdo.errorReason().length() > 0) {
+    Serial.println("Firebase gagal kirim: ");
+    Serial.println(fbdo.errorReason().c_str());
+  } else {
+    Serial.println("Data berhasil dikirim ke Firebase!");
+  }
 }
