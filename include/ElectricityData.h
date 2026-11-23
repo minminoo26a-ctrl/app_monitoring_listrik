@@ -2,7 +2,6 @@
 #define ELECTRICITY_DATA_H
 
 struct ElectricityData {
-
     float voltage;
     float current;
     float power;

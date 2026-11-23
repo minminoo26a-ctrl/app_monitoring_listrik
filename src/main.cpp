@@ -1,4 +1,5 @@
 #include <Arduino.h>
+#include <WiFi.h>
 
 #include "config.h"
 #include "ElectricityData.h"
@@ -8,11 +9,17 @@
 #include "WiFiService.h"
 #include "FirebaseService.h"
 
-
 static ElectricityData currentData = {};
 
 static unsigned long lastReadMillis = 0;
 static unsigned long lastSendMillis = 0;
+
+unsigned long yellowLedStart = 0;
+bool yellowLedActive = false;
+
+void initStatusLed();
+void updateStatusLed();
+void indicateFirebaseSuccess();
 
 void setup() {
 
@@ -39,18 +46,14 @@ void setup() {
 void loop() {
 
     unsigned long currentMillis = millis();
+
     maintainWiFi();
+    updateStatusLed();
 
-    if (
-        currentMillis - lastReadMillis >= READ_INTERVAL
-    ) {
-
+    if (currentMillis - lastReadMillis >= READ_INTERVAL) {
         lastReadMillis = currentMillis;
-
         currentData = readPZEMData();
-
         printToSerial(currentData);
-
         updateOLEDDisplay(currentData);
     }
 
@@ -59,11 +62,41 @@ void loop() {
         isWiFiConnected() &&
         isFirebaseReady() &&
         currentMillis - lastSendMillis >= SEND_INTERVAL
-    ) {
-
+    ) 
+    
+    {
         lastSendMillis = currentMillis;
-
-        sendToFirebase(currentData);
+        if (sendToFirebase(currentData)) {
+            Serial.println("[FIREBASE] Data berhasil dikirim!");
+            indicateFirebaseSuccess();
+        } else {
+            Serial.println("[FIREBASE] Pengiriman data gagal!");
+        }
     }
+    updateStatusLed();
+}
 
+void initStatusLed() {
+    pinMode(PIN_LED_RED, OUTPUT);
+    pinMode(PIN_LED_YELLOW, OUTPUT);
+    digitalWrite(PIN_LED_RED, LOW);
+    digitalWrite(PIN_LED_YELLOW, LOW);
+}
+
+void updateStatusLed(){
+    digitalWrite(
+        PIN_LED_RED,
+        WiFi.status() == WL_CONNECTED ? LOW : HIGH
+    );
+
+    if ( yellowLedActive && millis() - yellowLedStart >= LED_BLINK_DURATION ) {
+        digitalWrite(PIN_LED_YELLOW, LOW);
+        yellowLedActive = false;
+    }
+}
+
+void indicateFirebaseSuccess() {
+    digitalWrite(PIN_LED_YELLOW, HIGH);
+    yellowLedStart = millis();
+    yellowLedActive = true;
 }

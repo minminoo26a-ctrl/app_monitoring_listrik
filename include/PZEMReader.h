@@ -4,9 +4,7 @@
 #include "ElectricityData.h"
 
 void initPZEM();
-
 ElectricityData readPZEMData();
-
 void printToSerial(const ElectricityData& data);
 
 #endif

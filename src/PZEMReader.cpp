@@ -1,28 +1,28 @@
 #include <Arduino.h>
 #include <HardwareSerial.h>
-#include <math.h>
+#include <cmath>
 
 #include <PZEM004Tv30.h>
 
 #include "config.h"
 #include "PZEMReader.h"
 
-HardwareSerial pzemSerial(2);
-
-
-PZEM004Tv30 pzem(
-    pzemSerial,
-    PIN_PZEM_RX,
-    PIN_PZEM_TX
-);
+namespace {
+    constexpr uint32_t PZEM_BAUDRATE = 9600UL;
+    HardwareSerial pzemSerial(2);
+    PZEM004Tv30 pzem(
+        pzemSerial,
+        PIN_PZEM_RX,
+        PIN_PZEM_TX
+    );
+}
 
 void initPZEM() {
-
+    pzemSerial.begin(PZEM_BAUD_RATE, SERIAL_8N1, PIN_PZEM_RX, PIN_PZEM_TX);
     Serial.println("[PZEM] Sensor siap digunakan");
 }
 
 ElectricityData readPZEMData() {
-
     ElectricityData data = {};
 
     data.voltage   = pzem.voltage();
@@ -33,12 +33,12 @@ ElectricityData readPZEMData() {
     data.pf        = pzem.pf();
 
     data.isValid =
-        isfinite(data.voltage) &&
-        isfinite(data.current) &&
-        isfinite(data.power) &&
-        isfinite(data.energy) &&
-        isfinite(data.frequency) &&
-        isfinite(data.pf);
+        std::isfinite(data.voltage) &&
+        std::isfinite(data.current) &&
+        std::isfinite(data.power) &&
+        std::isfinite(data.energy) &&
+        std::isfinite(data.frequency) &&
+        std::isfinite(data.pf);
 
     return data;
 }
